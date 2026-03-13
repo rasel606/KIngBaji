@@ -1,4 +1,4 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useState, useContext, useEffect, useMemo, useCallback } from 'react';
 import axios from 'axios';
 import { useModal } from './ModelContext';
 import { CreateUser, LoginUser, verify } from './Axios-API-Service/AxiosAPIService';
@@ -15,22 +15,16 @@ const AuthContextProvider = ({ children }) => {
   const [isAuthenticatedAdmin, setIsAuthenticatedAdmin] = useState(false);
   const [token, setToken] = useState(localStorage.getItem('authToken'));
   const [userId, setUserId] = useState("");
-  const [userDeatils, setUserDeatils] = useState(null || "");
+  const [userDeatils, setUserDeatils] = useState(null);
   const [loading, setLoading] = useState(false);
   const [showPopup, setShowPopup] = useState(false);
   const [isLoginNotify, setIsLoginNotify] = useState(false);
   const [isPasswordresetNotify, setIsPasswordresetNotifyNotify] = useState(false);
   const [isAmountAlertError,setIsAmountAlertError] = useState(false);
-  const [email, setEmail] = useState(null || "");
+  const [email, setEmail] = useState(null);
     const [name, setName] = useState("");
     const [birthday, setBirthday] = useState("");
   const [showPromoDetails, setShowPromoDetails] = useState(null);
-
-
-  console.log("isAuthenticated", userDeatils, userId, token);
-  console.log("isAuthenticated -1 ", userDeatils,);
-  console.log("isAuthenticated - 2", userId);
-  console.log("isAuthenticated - 3", token);
 
 
 
@@ -51,11 +45,10 @@ const AuthContextProvider = ({ children }) => {
   };
   
   verifyUser();
-}, [loading,name,birthday]);
+}, []);
 
   const Token = async (token) => {
     if (!token) {
-      console.log('No token found');
       setIsAuthenticated(false);
       setLoading(false);
       return;
@@ -69,7 +62,6 @@ const AuthContextProvider = ({ children }) => {
         setIsAuthenticated(true);
         setUserId(response.data.userId);
         setUserDeatils(response.data.user);
-        console.log(response.data.user);
       })
       .catch(() => {
         setIsAuthenticated(false);
@@ -85,18 +77,16 @@ const AuthContextProvider = ({ children }) => {
     } else {
       setLoading(false);
     }
-  }, [token,name,birthday]); // Fix: Depend on token // Empty dependency array ensures this runs only once on mount
+  }, [token]);
 
   // Login function
 
 
 
 
-  const login = async (userId, password) => {
+  const login = useCallback(async (userId, password) => {
     try {
-      console.log(userId, password);
       const response = await LoginUser(userId, password);
-      console.log(response);
       const token = response.data.token;
       const userData = response.data.user; // Get user object directly from response
 
@@ -120,14 +110,11 @@ const AuthContextProvider = ({ children }) => {
       console.error('Login error:', error);
       throw error; // Propagate error for handling in components
     }
-  };
+  }, [closeModal]);
 
-  const userRegistar = async (data) => {
-    console.log(data)
+  const userRegistar = useCallback(async (data) => {
     try {
-      console.log(data)
       const response = await CreateUser(data);
-      console.log(response.data)
       const token = response.data.token;
       const userData = response.data.user;
       localStorage.setItem('authToken', response.data.token);
@@ -144,21 +131,16 @@ const AuthContextProvider = ({ children }) => {
         referralCode: userData.referralCode,
         // ... include other necessary fields ...
       });
-// setIsRegistrationSuccess(false)
    
       return response;
 
-      // return response
     } catch (error) {
       console.error(error);
 
     }
-  };
+  }, []);
 
-
-  console.log("isAuthenticated", userDeatils);
-
-  const logout = async () => {
+  const logout = useCallback(async () => {
     await localStorage.removeItem('authToken');
 
     setIsAuthenticated(false);
@@ -167,12 +149,18 @@ const AuthContextProvider = ({ children }) => {
     setUserId(null);
     setEmail(null);
     closeModal()
-  };
+  }, [closeModal]);
+
+  const authValue = useMemo(() => ({
+    isAuthenticated, login, logout, userRegistar, token, userId, userDeatils,
+    loading, setLoading, isAmountAlertError, setIsAmountAlertError,
+    isLoginNotify, setIsLoginNotify, isPasswordresetNotify, setIsPasswordresetNotifyNotify,
+    name, setName, birthday, setBirthday, showPromoDetails, setShowPromoDetails
+  }), [isAuthenticated, login, logout, userRegistar, token, userId, userDeatils, loading,
+    isAmountAlertError, isLoginNotify, isPasswordresetNotify, name, birthday, showPromoDetails]);
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, login, logout, userRegistar, token, userId, userDeatils, loading, setLoading,isAmountAlertError,setIsAmountAlertError,isLoginNotify, setIsLoginNotify,isPasswordresetNotify, setIsPasswordresetNotifyNotify,name, setName ,birthday, setBirthday,
-showPromoDetails, setShowPromoDetails
-    }}>
+    <AuthContext.Provider value={authValue}>
       {children}
 
     </AuthContext.Provider>
