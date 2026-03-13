@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 
 import { TfiAnnouncement } from "react-icons/tfi";
 import { LuRefreshCcw } from "react-icons/lu";
@@ -6,8 +6,6 @@ import { Link, useNavigate } from "react-router-dom";
 import Footer from "./Footer";
 
 import Carousel from "./Carousel";
-// import promotionImg from "../../../public/assets/images/icon-set/toolbar-icon-deposit.svg";
-// import depositImg from "../../../public/assets/images/icon-set/toolbar-icon-deposit.svg";
 import { useAuth } from "../Component/AuthContext";
 import axios from "axios";
 import { UserAllDetails } from "../Component/Axios-API-Service/AxiosAPIService";
@@ -16,66 +14,29 @@ import Favourites from "./Favourites";
 import Marquee from "./Marquee";
 import MyProfilemodal from "./MyProfilemodal";
 
+const images = [
+  "https://i.ibb.co.com/DChN5S5/img-1.jpg",
+  "https://i.ibb.co.com/VqtD7Tq/img-2.jpg",
+  "https://i.ibb.co.com/7Kkr63k/img-3.jpg",
+  "https://i.ibb.co.com/LQB0VW7/img-4.jpg",
+  "https://i.ibb.co.com/gdQVX9d/image-5.jpg",
+];
+
 export default (props) => {
   const { modalShow, setModalShow } = props;
-  // const [Loading, setLoading] = useState(true);
   const [data, setData] = useState([]);
-
-  const images = [
-    "https://i.ibb.co.com/DChN5S5/img-1.jpg",
-    "https://i.ibb.co.com/VqtD7Tq/img-2.jpg",
-    "https://i.ibb.co.com/7Kkr63k/img-3.jpg",
-    "https://i.ibb.co.com/LQB0VW7/img-4.jpg",
-    "https://i.ibb.co.com/gdQVX9d/image-5.jpg",
-  ];
-
-  const games = [
-    {
-      name: "Super Ace",
-      imgSrc: "https://i.ibb.co.com/DChN5S5/img-1.jpg",
-    },
-    {
-      name: "Crazy777",
-      imgSrc: "https://i.ibb.co.com/VqtD7Tq/img-2.jpg",
-    },
-    {
-      name: "Alibaba",
-      imgSrc: "https://i.ibb.co.com/7Kkr63k/img-3.jpg",
-    },
-    {
-      name: "Fortune Gems 2",
-      imgSrc: "https://i.ibb.co.com/LQB0VW7/img-4.jpg",
-    },
-    {
-      name: "Golden Empire",
-      imgSrc: "https://i.ibb.co.com/gdQVX9d/image-5.jpg",
-    },
-  ];
 
   const {
     isAuthenticated,
-    loginUser,
-    logoutUser,
-    Token,
     isLoginNotify, setIsLoginNotify,
     token,
     userDeatils,
-
-    // loading,
-    // setLoading,
   } = useAuth();
 
 const [loading,
     setLoading] = useState(true);
 
     const userId = userDeatils?.userId;
-  // const referredBy = userDeatils?.referredBy || "";
-
-
-  // const userdata = {
-  //   userId: userId
-  // };
-
 
   const userBalance =userDeatils ? userDeatils.balance : ""
 
@@ -85,8 +46,6 @@ const [loading,
   );
 
   const referralCode = localStorage.getItem("referralCode");
-  console.log(localStorage.getItem("referralCode"));
-  console.log(referralCode);
 
   const [balance, setBalance] = useState(userBalance);
   const [refreshing, setRefreshing] = useState(false);
@@ -103,37 +62,39 @@ const [loading,
       setActiveIndex(0); // Reset index when data changes
     }
   }, [data]);
-  console.log(data[0]?.category.uniqueProviders);
-  console.log("active", active);
-  const handleItemClick = (index, item) => {
+  const handleItemClick = useCallback((index, item) => {
     setActiveIndex(index);
     setActive(item ? item : data[0]?.category?.uniqueProviders);
-    console.log(item);
-  };
+  }, [data]);
 
   const [isFixed, setIsFixed] = useState(false);
   const [isClicked, setIsClicked] = useState(false);
   const [gameWindow, setGameWindow] = useState(null);
   const [scrollStopped, setScrollStopped] = useState(false);
-  let scrollTimeout;
+  const scrollTimeoutRef = useRef(null);
 
   useEffect(() => {
-    handleRefresh();
+    const controller = new AbortController();
     setLoading(true);
     const url = "https://api.kingbaji.live/api/v1/New-table-categories";
-    const response = fetch(url, {
+    fetch(url, {
       method: "GET",
       headers: {
         "Content-Type": "application/json",
       },
-      mood: "no-cors",
+      signal: controller.signal,
     })
       .then((response) => response.json())
       .then((data) => {
         setLoading(false);
         setData(data);
-        console.log(data);
+      })
+      .catch((err) => {
+        if (err.name !== "AbortError") {
+          console.error("Error fetching categories:", err);
+        }
       });
+    return () => controller.abort();
   }, []);
 
   useEffect(() => {
@@ -141,11 +102,11 @@ const [loading,
       setIsFixed(window.scrollY >= 150);
 
       // Clear the previous timeout
-      clearTimeout(scrollTimeout);
+      clearTimeout(scrollTimeoutRef.current);
 
       // Reset `scrollStopped` and debounce logic
       setScrollStopped(false);
-      scrollTimeout = setTimeout(() => {
+      scrollTimeoutRef.current = setTimeout(() => {
         setScrollStopped(true);
       }, 200); // Adjust debounce delay as needed
     };
@@ -154,7 +115,7 @@ const [loading,
 
     return () => {
       window.removeEventListener("scroll", handleScroll);
-      clearTimeout(scrollTimeout);
+      clearTimeout(scrollTimeoutRef.current);
     };
   }, []);
   const navigate = useNavigate();
@@ -191,7 +152,6 @@ const [loading,
         const data = await response.json();
 
       if (data.errMsg === "Success" && userId) {
-          console.log(data);
           setPlayGameData(data);
           setShowPopup(true);
         }
@@ -219,14 +179,11 @@ const [loading,
   const handleRefresh = async (userId) => {
     try {
       await handelUserDetails(userId);
-      // if(userId){
       const response = await axios.post(
         "https://api.kingbaji.live/api/v1/user_balance",
         { userId }
       );
       setBalance(response.data.balance);
-      console.log("Balance Data:", response.data);
-      // }
     } catch (error) {
       console.error("Error fetching balance:", error);
     }
@@ -318,7 +275,6 @@ const [loading,
                               // বাকি ক্যাটাগরি লিঙ্ক সহ
                               return (
                                 <li key={index}>
-                                  {console.log(active)}
                                   <Link
                                     to={`/gamesProvidersPageWithCategory/${encodeURIComponent(
                                       active.name

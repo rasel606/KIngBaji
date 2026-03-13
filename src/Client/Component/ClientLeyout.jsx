@@ -1,5 +1,6 @@
 import React, {
   Fragment,
+  useCallback,
   useContext,
   useEffect,
   useRef,
@@ -115,8 +116,7 @@ export default () => {
   const [gameData, setGameData] = useState([]);
   const [showPopup, setShowPopup] = useState(false);
 
-  const handlePlay = async (game) => {
-    console.log(game);
+  const handlePlay = useCallback(async (game) => {
     if (!userDeatils) return;
     if (isPlaying) return;
 
@@ -145,7 +145,6 @@ export default () => {
         const data = await response.json();
 
         if (data.errMsg === "Success" && userId) {
-          console.log(data);
           setPlayGameData(data);
           setShowPopup(true);
         }
@@ -163,32 +162,29 @@ export default () => {
       setIsPlaying(false);
       setLoading(false);
     }
-  };
+  }, [userId, userDeatils, isPlaying]);
+
+  /** 🚀 Fetch User Details */
+  const handelUserDetails = useCallback(async (userId) => {
+    if (!userDeatils) return;
+    const result = await UserAllDetails(userId);
+    setBalance(result.data.user.balance);
+  }, [userDeatils]);
 
   /** 🚀 Refresh Balance */
-  const handleRefresh = async (userId) => {
+  const handleRefresh = useCallback(async (userId) => {
     try {
       if (!userDeatils) return;
       await handelUserDetails(userId);
-      // if(userId){
       const response = await axios.post(
         "https://api.kingbaji.live/api/v1/user_balance",
         { userId }
       );
       setBalance(response.data.balance);
-      console.log("Balance Data:", response.data);
-      // }
     } catch (error) {
       console.error("Error fetching balance:", error);
     }
-  };
-
-  /** 🚀 Fetch User Details */
-  const handelUserDetails = async (userId) => {
-    if (!userDeatils) return;
-    const result = await UserAllDetails(userId);
-    setBalance(result.data.user.balance);
-  };
+  }, [userDeatils, handelUserDetails]);
 
   /** 🚀 Handle Popup Close */
   const handleClosePopup = () => {
@@ -436,13 +432,6 @@ export default () => {
           showAmountLimit={showEligibilityCheck}
           setShowAmountLimit={setShowEligibilityCheck}
           title={`${showEligibilityCheck ? "Notification" : ""}`}
-        />
-      )}
-      {showAmountLimitw && (
-        <NotificationMiniPopUp
-          showAmountLimit={showAmountLimitw}
-          setShowAmountLimit={setShowAmountLimitw}
-          title={`${showAmountLimitw ? "Notification" : ""}`}
         />
       )}
       {showAmountLimitw && (

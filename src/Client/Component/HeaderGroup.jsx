@@ -1,12 +1,41 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { useModal } from "./ModelContext";
 import { useAuth } from "./AuthContext";
 import { Link, useNavigate } from "react-router-dom";
 
+const categories = [
+  { id: "sport", name: "স্পোর্ট", icon: "sport.png" },
+  { id: "casino", name: "ক্যাসিনো", icon: "casino.png" },
+  { id: "slot", name: "স্লট", icon: "slot.png" },
+  { id: "table", name: "টেবিল", icon: "table.png" },
+  { id: "crash", name: "ক্রাশ", icon: "crash.png" },
+  { id: "fish", name: "ফিসিং", icon: "fish.png" },
+  { id: "arcade", name: "আর্কেড", icon: "arcade.png" },
+  { id: "lottery", name: "লটারী", icon: "lottery.png" },
+];
+
+const providers = [
+  { id: "playtech", name: "Playtech", icon: "provider-awcmpt.png" },
+  { id: "jili", name: "Jili", icon: "provider-awcmjili.png" },
+  { id: "pgsoft", name: "PG Soft", icon: "provider-pg.png" },
+  { id: "jdb", name: "JDB", icon: "provider-jdb.png" },
+  { id: "fachai", name: "Fa Chai", icon: "provider-awcmfc.png" },
+  { id: "spadegaming", name: "Spadegaming", icon: "provider-awcmsg.png" },
+  { id: "redtiger", name: "Red Tiger", icon: "provider-awcmrt.png" },
+  { id: "pragmatic", name: "Pragmatic Play", icon: "provider-awcmpp.png" },
+  { id: "fastspin", name: "FastSpin", icon: "provider-awcmfastspin.png" },
+  { id: "rich88", name: "Rich88", icon: "provider-rich88.png" },
+  { id: "joker", name: "Joker", icon: "provider-joker.png" },
+  { id: "kagaming", name: "KA Gaming", icon: "provider-ka.png" },
+  { id: "worldmatch", name: "WorldMatch", icon: "provider-worldmatch.png" },
+  { id: "playngo", name: "Play'n Go", icon: "provider-playngo.png" },
+  { id: "cq9", name: "CQ9", icon: "provider-cq9.png" },
+  { id: "netent", name: "Netent", icon: "provider-netent.png" },
+];
+
 export default ({ handlePlay }) => {
   const { activeModal, openModal, closeModal } = useModal();
   const { isAuthenticated, userDeatils } = useAuth();
-  console.log(handlePlay);
   // const { activeModal, openModal, closeModal } = useModal();
   // if (activeModal !== modalName) return null;
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -19,41 +48,10 @@ export default ({ handlePlay }) => {
   const [activeIndex, setActiveIndex] = useState(
     data[0]?.category.uniqueProviders
   );
-  console.log(data);
-  const handleItemClick = (index, item) => {
+  const handleItemClick = useCallback((index, item) => {
     setActiveIndex(index);
     setActive(item);
-    // console.log(item);
-  };
-  const categories = [
-    { id: "sport", name: "স্পোর্ট", icon: "sport.png" },
-    { id: "casino", name: "ক্যাসিনো", icon: "casino.png" },
-    { id: "slot", name: "স্লট", icon: "slot.png" },
-    { id: "table", name: "টেবিল", icon: "table.png" },
-    { id: "crash", name: "ক্রাশ", icon: "crash.png" },
-    { id: "fish", name: "ফিসিং", icon: "fish.png" },
-    { id: "arcade", name: "আর্কেড", icon: "arcade.png" },
-    { id: "lottery", name: "লটারী", icon: "lottery.png" },
-  ];
-
-  const providers = [
-    { id: "playtech", name: "Playtech", icon: "provider-awcmpt.png" },
-    { id: "jili", name: "Jili", icon: "provider-awcmjili.png" },
-    { id: "pgsoft", name: "PG Soft", icon: "provider-pg.png" },
-    { id: "jdb", name: "JDB", icon: "provider-jdb.png" },
-    { id: "fachai", name: "Fa Chai", icon: "provider-awcmfc.png" },
-    { id: "spadegaming", name: "Spadegaming", icon: "provider-awcmsg.png" },
-    { id: "redtiger", name: "Red Tiger", icon: "provider-awcmrt.png" },
-    { id: "pragmatic", name: "Pragmatic Play", icon: "provider-awcmpp.png" },
-    { id: "fastspin", name: "FastSpin", icon: "provider-awcmfastspin.png" },
-    { id: "rich88", name: "Rich88", icon: "provider-rich88.png" },
-    { id: "joker", name: "Joker", icon: "provider-joker.png" },
-    { id: "kagaming", name: "KA Gaming", icon: "provider-ka.png" },
-    { id: "worldmatch", name: "WorldMatch", icon: "provider-worldmatch.png" },
-    { id: "playngo", name: "Play'n Go", icon: "provider-playngo.png" },
-    { id: "cq9", name: "CQ9", icon: "provider-cq9.png" },
-    { id: "netent", name: "Netent", icon: "provider-netent.png" },
-  ];
+  }, []);
 
   const toggleMenu = () => {
     setIsMenuOpen(!isMenuOpen);
@@ -72,24 +70,28 @@ export default ({ handlePlay }) => {
   const navigate = useNavigate();
 
   useEffect(() => {
+    const controller = new AbortController();
     setLoading(true);
     const url = "https://api.kingbaji.live/api/v1/New-table-categories";
-    const response = fetch(url, {
+    fetch(url, {
       method: "GET",
       headers: {
         "Content-Type": "application/json",
       },
-      mood: "no-cors",
+      signal: controller.signal,
     })
       .then((response) => response.json())
       .then((data) => {
         setLoading(false);
         setData(data);
-        console.log("data", data);
+      })
+      .catch((err) => {
+        if (err.name !== "AbortError") {
+          console.error("Error fetching categories:", err);
+        }
       });
+    return () => controller.abort();
   }, []);
-
-  console.log("activeCat", active);
 
   return (
     <header id="header" className={`normal${isAuthenticated ? " login" : ""} dialog-opened`}>
@@ -210,10 +212,6 @@ export default ({ handlePlay }) => {
                                 handleItemClick(index, category?.category)
                               }
                             >
-                              {console.log(
-                                "category",
-                                category.category?.image
-                              )}
                               <span
                                 className="item-icon"
                                 style={{
@@ -315,7 +313,6 @@ export default ({ handlePlay }) => {
                                 // বাকি ক্যাটাগরি লিঙ্ক সহ
                                 return (
                                   <li key={index}>
-                                    {console.log(active)}
                                     <Link
                                       to={`/gamesProvidersPageWithCategory/${encodeURIComponent(
                                         active.name
