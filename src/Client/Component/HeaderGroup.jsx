@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { useModal } from "./ModelContext";
+import { useAuth } from "./AuthContext";
 import { Link, useNavigate } from "react-router-dom";
 
 export default ({ handlePlay }) => {
   const { activeModal, openModal, closeModal } = useModal();
+  const { isAuthenticated, userDeatils } = useAuth();
   console.log(handlePlay);
   // const { activeModal, openModal, closeModal } = useModal();
   // if (activeModal !== modalName) return null;
@@ -90,7 +92,7 @@ export default ({ handlePlay }) => {
   console.log("activeCat", active);
 
   return (
-    <header id="header" className="normal login dialog-opened">
+    <header id="header" className={`normal${isAuthenticated ? " login" : ""} dialog-opened`}>
       <div className="header-left-btn-group" onClick={toggleMenu}>
         {/* <div
           className="back-btn"
@@ -119,14 +121,45 @@ export default ({ handlePlay }) => {
         }}
       ></div>
       <div className="header-right-btn-group">
-        <Link className="app-download">
-          <span className="item-icon"></span>
-          <p>App</p>
-        </Link>
-        <Link className="service-btn" name="liveChatBtn">
-          <span className="item-icon"></span>
-          <p>LiveChat</p>
-        </Link>
+        {isAuthenticated ? (
+          <>
+            <div
+              className="balance-info"
+              onClick={() => openModal("DepositModel")}
+            >
+              <span className="balance-amount">
+                ৳{userDeatils?.balance ?? "0.00"}
+              </span>
+            </div>
+            <div
+              className="deposit-btn"
+              onClick={() => openModal("DepositModel")}
+            >
+              <p>Deposit</p>
+            </div>
+            <div
+              className="profile-btn"
+              onClick={() => openModal("ProfileModel")}
+            >
+              <span className="item-icon"></span>
+            </div>
+          </>
+        ) : (
+          <>
+            <div
+              className="login-button"
+              onClick={() => openModal("LoginModel")}
+            >
+              <p>Login</p>
+            </div>
+            <div
+              className="register-button"
+              onClick={() => openModal("SingUpModal")}
+            >
+              <p>Sign Up</p>
+            </div>
+          </>
+        )}
       </div>
 
       {isMenuOpen && (
